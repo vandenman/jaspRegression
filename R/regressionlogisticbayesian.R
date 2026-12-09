@@ -82,6 +82,7 @@ RegressionLogisticBayesianInternal <- function(jaspResults, dataset = NULL, opti
   if (options$marginalPosteriorPlot && is.null(bayesianLogisticRegContainer[["postDistContainer"]]))
     .bayesianLogisticRegPlotsPosteriorDistribution(bayesianLogisticRegContainer, postSumModel, bayesianLogisticRegModel, options, position = 11)
 
+  .basPredictionsTable(bayesianLogisticRegContainer, bayesianLogisticRegModel, dataset, options, position = 12)
 
   #### second container
   if (options$descriptives && is.null(jaspResults[["descriptivesContainer"]])) {
@@ -1391,35 +1392,8 @@ for sparse regression when there are more covariates than observations (Castillo
   if (!userWantsResiduals && !userWantsResidualSds)
     return()
 
-  # Older JASP states discarded the unit weights for unweighted fits.
-  if (is.null(bayesianLogisticRegModel$weights))
-    bayesianLogisticRegModel$weights <- rep(1, nrow(bayesianLogisticRegModel$X))
-
-  if (options[["summaryType"]] == "complex") {
-
-    # find the most complex model
-    mostComplexIdx <- which.max(lengths(bayesianLogisticRegModel[["which"]]))
-
-    # we copy the bas object and pretend that the most complex model is the best model,
-    # so that estimator "HPM" does exactly what we want
-    bayesianLogisticRegModelTemp <- bayesianLogisticRegModel
-    bayesianLogisticRegModelTemp[["postprobs"]][-mostComplexIdx] <- 0
-    bayesianLogisticRegModelTemp[["postprobs"]][ mostComplexIdx] <- 1
-    predictions <- predict(bayesianLogisticRegModelTemp, se.fit = userWantsResidualSds, estimator = "HPM")
-
-  } else if (options[["summaryType"]] == "median") {
-
-    # We do this for the same reason we need .bayesianLogisticRegOverwritecoefBas some weird lazy evaluation issues in R.
-    # See also https://github.com/merliseclyde/BAS/issues/56, once that is fixed we can probably remove this
-    bayesianLogisticRegModelTemp <- .bayesianLogisticRegRefitMedianModel(bayesianLogisticRegModel, dataset, options, bayesianLogisticRegModel$weights)
-    predictions <- predict(bayesianLogisticRegModelTemp, se.fit = userWantsResidualSds, estimator = "HPM")
-
-  } else {
-
-    estimator <- switch(options[["summaryType"]], best = "HPM", median = "MPM", "BMA")
-    predictions <- predict(bayesianLogisticRegModel, se.fit = userWantsResidualSds, estimator = estimator)
-
-  }
+  selected <- .basPredictionModel(bayesianLogisticRegModel, dataset, options)
+  predictions <- predict(selected$model, se.fit = userWantsResidualSds, estimator = selected$estimator)
 
   if (userWantsResiduals) {
 

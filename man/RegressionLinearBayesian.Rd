@@ -56,6 +56,9 @@ RegressionLinearBayesian(
   summaryType = "averaged",
   weights = list(types = list(), value = ""),
   wilsonParamLambda = 1,
+  predictionsTable = FALSE,
+  predictionInterval = TRUE,
+  predictionIntervalLevel = 0.95,
   ...
 )
 }
@@ -145,6 +148,12 @@ Defaults to \code{FALSE}.}
 }}
 
 \item{weights, }{The weights used for weighted least square regression.}
+
+\item{predictionsTable}{Show the fitted-case predictions in the results. Defaults to \code{FALSE}.}
+
+\item{predictionInterval}{Include intervals for a future observation. Defaults to \code{TRUE}.}
+
+\item{predictionIntervalLevel}{The probability level of the intervals. Defaults to \code{0.95}.}
 
 \item{...}{options that are not an argument of this function: the options of an older version of the
 analysis, to be used together with `version`. They are upgraded to the options of this version.}

@@ -92,6 +92,10 @@
 #'   \item \code{"mcmc"}: Samples with replacement via an MCMC algorithm that combines the birth/death random walk with a random swap move to interchange a variable in the model. No. samples indicates the number of MCMC samples to draw. Setting the value to 0 implies the number of MCMC iterations is equal to 10 times the number of models. Sampling stops when min(number of models, MCMC iterations) is reached.
 #' }
 #' @param weights, The weights used for weighted least squares regression.
+#' @param predictionsTable Show the fitted-case response probabilities in the results. Defaults to \code{FALSE}.
+#' @param predictionInterval Include prediction sets for a future binary outcome. Defaults to \code{TRUE}.
+#' @param predictionProbabilityInterval Include credible intervals for the response probabilities. Defaults to \code{FALSE}.
+#' @param predictionIntervalLevel The probability level of the intervals. Defaults to \code{0.95}.
 #' @param ... options that are not an argument of this function: the options of an older version of the
 #'   analysis, to be used together with `version`. They are upgraded to the options of this version.
 #' @export
@@ -145,6 +149,10 @@ RegressionLogisticBayesian <- function(
           summaryType = "averaged",
           weights = list(types = list(), value = ""),
           wilsonParamLambda = 1,
+          predictionsTable = FALSE,
+          predictionInterval = TRUE,
+          predictionProbabilityInterval = FALSE,
+          predictionIntervalLevel = 0.95,
           ...) {
 
    options <- mget(setdiff(names(formals(sys.function())), "..."), envir = environment(), inherits = FALSE)

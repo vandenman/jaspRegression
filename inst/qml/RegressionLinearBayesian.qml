@@ -69,7 +69,7 @@ Form {
 		DropDown
 		{
 			name: "summaryType"
-			enabled: posteriorSummaryTable.checked || posteriorSummaryPlot.checked
+			enabled: posteriorSummaryTable.checked || posteriorSummaryPlot.checked || exportOptions.predictionsEnabled
 			indexDefaultValue: 3
 			values: [
 				{ label: qsTr("Best model"), info: qsTr("Displays the best model, meaning the most likely model given the data.")	,		value: "best"		},
@@ -327,6 +327,7 @@ Form {
 
 	Common.ExportBayesian
 	{
+		id: exportOptions
 		summaryTypeValue: summaryType.currentLabel
 	}
 

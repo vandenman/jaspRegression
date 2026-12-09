@@ -54,6 +54,10 @@ RegressionLogisticBayesian(
   summaryType = "averaged",
   weights = list(types = list(), value = ""),
   wilsonParamLambda = 1,
+  predictionsTable = FALSE,
+  predictionInterval = TRUE,
+  predictionProbabilityInterval = FALSE,
+  predictionIntervalLevel = 0.95,
   ...
 )
 }
@@ -146,6 +150,14 @@ Defaults to \code{FALSE}.}
 }}
 
 \item{weights, }{The weights used for weighted least squares regression.}
+
+\item{predictionsTable}{Show the fitted-case response probabilities in the results. Defaults to \code{FALSE}.}
+
+\item{predictionInterval}{Include prediction sets for a future binary outcome. Defaults to \code{TRUE}.}
+
+\item{predictionProbabilityInterval}{Include credible intervals for the response probabilities. Defaults to \code{FALSE}.}
+
+\item{predictionIntervalLevel}{The probability level of the intervals. Defaults to \code{0.95}.}
 
 \item{...}{options that are not an argument of this function: the options of an older version of the
 analysis, to be used together with `version`. They are upgraded to the options of this version.}

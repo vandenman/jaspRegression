@@ -62,6 +62,8 @@ RegressionLinearBayesianInternal <- function(jaspResults, dataset = NULL, option
   if (options$marginalPosteriorPlot && is.null(basregContainer[["postDistContainer"]]))
     .basregPlotsPosteriorDistribution(basregContainer, postSumModel, basregModel, options, position = 19)
 
+  .basPredictionsTable(basregContainer, basregModel, dataset, options, position = 20)
+
   if (options$descriptives && is.null(jaspResults[["descriptivesTable"]]))
     .basregTableDescriptives(jaspResults, dataset, options, ready, position = 2)
 
@@ -1367,31 +1369,8 @@ for sparse regression when there are more covariates than observations (Castillo
   if (!userWantsResiduals && !userWantsResidualSds)
     return()
 
-  if (options[["summaryType"]] == "complex") {
-
-    # find the most complex model
-    mostComplexIdx <- which.max(lengths(basregModel[["which"]]))
-
-    # we copy the bas object and pretend that the most complex model is the best model,
-    # so that estimator "HPM" does exactly what we want
-    basregModelTemp <- basregModel
-    basregModelTemp[["postprobs"]][-mostComplexIdx] <- 0
-    basregModelTemp[["postprobs"]][ mostComplexIdx] <- 1
-    predictions <- predict(basregModelTemp, se.fit = userWantsResidualSds, estimator = "HPM")
-
-  } else if (options[["summaryType"]] == "median") {
-
-    # BAS refits MPM models through lazily evaluated calls that are unreliable
-    # outside the environment where the original model was fitted.
-    basregModelTemp <- .basregRefitMedianModel(basregModel, dataset, options, basregModel[["weights"]])
-    predictions <- predict(basregModelTemp, se.fit = userWantsResidualSds, estimator = "HPM")
-
-  } else {
-
-    estimator <- switch(options[["summaryType"]], best = "HPM", median = "MPM", "BMA")
-    predictions <- predict(basregModel, se.fit = userWantsResidualSds, estimator = estimator)
-
-  }
+  selected <- .basPredictionModel(basregModel, dataset, options)
+  predictions <- predict(selected$model, se.fit = userWantsResidualSds, estimator = selected$estimator)
 
   if (userWantsResiduals) {
 

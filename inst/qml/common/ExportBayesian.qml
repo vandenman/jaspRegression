@@ -25,6 +25,42 @@ Section
 {
 	title: qsTr("Export")
 	property string summaryTypeValue
+	property bool showProbabilityInterval: false
+	readonly property alias predictionsEnabled: predictionsTable.checked
+
+	Group
+	{
+		title: qsTr("Results")
+		Layout.columnSpan: 2
+		CheckBox
+		{
+			id: predictionsTable
+			name: "predictionsTable"
+			label: qsTr("Predictions (%1)").arg(summaryTypeValue)
+			info: qsTr("Displays a prediction for each case used to fit the model.")
+
+			CheckBox
+			{
+				id: predictionInterval
+				name: "predictionInterval"
+				label: showProbabilityInterval ? qsTr("Prediction set for a new outcome") : qsTr("Prediction interval")
+				checked: true
+			}
+			CheckBox
+			{
+				id: predictionProbabilityInterval
+				name: "predictionProbabilityInterval"
+				label: qsTr("Credible interval for the response probability")
+				visible: showProbabilityInterval
+			}
+			CIField
+			{
+				name: "predictionIntervalLevel"
+				label: qsTr("Interval level")
+				enabled: predictionsTable.checked && (predictionInterval.checked || (showProbabilityInterval && predictionProbabilityInterval.checked))
+			}
+		}
+	}
 
 	Group
 	{
