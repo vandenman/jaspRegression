@@ -1079,7 +1079,6 @@ for sparse regression when there are more covariates than observations (Castillo
   # fix for prior probs all returning 1 with uniform and bernoulli 0.5 priors
   basGlmObject[["priorprobs"]] <- basGlmObject[["priorprobs"]] / sum(basGlmObject[["priorprobs"]])
   basGlmObject[["priorprobsPredictor"]] <- .bayesianLogisticRegComputePriorMarginalInclusionProbs(basGlmObject)
-  basGlmObject[["weights"]] <- weights
   basGlmObject[["BFinclusion"]] <- .bayesianLogisticRegComputeInclusionBF(basGlmObject)
   basGlmObject[["namesx"]][-1] <- basGlmObject[["namesx"]][-1]
   basGlmObject[["namesx"]] <- .bayesianLogisticRegRenameTermsWithLevels(basGlmObject[["namesx"]], options[["covariates"]], options[["factors"]])
@@ -1246,30 +1245,9 @@ for sparse regression when there are more covariates than observations (Castillo
   # if neither of these errors occur in a future version then the original function can
   # probably be used again
 
-  if (estimator == "MPM") {
-    formulas <- .bayesianLogisticRegCreateFormula(options[["dependent"]], options[["modelTerms"]])
-    modelFormula <- formulas[["modelFormula"]]
-    nullFormula <- formulas[["nullFormula"]]
+  if (estimator == "MPM")
+    bayesianLogisticRegModel <- .bayesianLogisticRegRefitMedianModel(bayesianLogisticRegModel, dataset, options, weights)
 
-    nvar <- bayesianLogisticRegModel$n.vars - 1
-    bestmodel <- (0:nvar)[bayesianLogisticRegModel$probne0 > 0.5]
-    models <- rep(0, nvar + 1)
-    models[bestmodel + 1] <- 1
-    bayesianLogisticRegModel <- BAS::bas.glm(formula = modelFormula,
-                                             family  = binomial(link = "logit"),
-                                             data    = dataset,
-                                             weights = weights,
-                                             n.models = 1,
-                                             betaprior = bayesianLogisticRegModel$betaprior,
-                                             modelprior = bayesianLogisticRegModel$modelprior,
-                                             method     = "BAS", # this refit evaluates one known model; BAS errors with method = "MCMC" and n.models = 1, see https://github.com/merliseclyde/BAS/issues/107
-                                             update = NULL,
-                                             bestmodel = models,
-                                             MCMC.iterations = NULL,
-                                             renormalize  = TRUE,
-                                             force.heredity  = TRUE,
-                                             include.always = nullFormula)
-  }
   postprobs = bayesianLogisticRegModel$postprobs
   if (estimator == "MPM" | estimator == "HPM")
     n.models = 1
@@ -1308,6 +1286,32 @@ for sparse regression when there are more covariates than observations (Castillo
              n.models = n.models, df = df, estimator = estimator)
   class(out) = "coef.bas"
   return(out)
+}
+
+.bayesianLogisticRegRefitMedianModel <- function(bayesianLogisticRegModel, dataset, options, weights) {
+  formulas <- .bayesianLogisticRegCreateFormula(options[["dependent"]], options[["modelTerms"]])
+  modelFormula <- formulas[["modelFormula"]]
+  nullFormula <- formulas[["nullFormula"]]
+  initialModel <- as.integer(bayesianLogisticRegModel$probne0 > 0.5)
+
+  call <- quote(BAS::bas.glm(
+    formula = modelFormula,
+    family = binomial(link = "logit"),
+    data = dataset,
+    weights = weights,
+    n.models = 1,
+    betaprior = bayesianLogisticRegModel$betaprior,
+    modelprior = bayesianLogisticRegModel$modelprior,
+    method = "BAS", # BAS 2.0.2 errors with method = "MCMC" and n.models = 1, see BAS issue #107
+    update = NULL,
+    MCMC.iterations = NULL,
+    renormalize = TRUE,
+    force.heredity = TRUE,
+    include.always = nullFormula
+  ))
+  modelArg <- if ("initial_model" %in% names(formals(BAS::bas.glm))) "initial_model" else "bestmodel"
+  call[[modelArg]] <- initialModel
+  eval(call)
 }
 
 .bayesianLogisticRegComputePriorMarginalInclusionProbs <- function(bayesianLogisticRegModel) {
@@ -1387,6 +1391,10 @@ for sparse regression when there are more covariates than observations (Castillo
   if (!userWantsResiduals && !userWantsResidualSds)
     return()
 
+  # Older JASP states discarded the unit weights for unweighted fits.
+  if (is.null(bayesianLogisticRegModel$weights))
+    bayesianLogisticRegModel$weights <- rep(1, nrow(bayesianLogisticRegModel$X))
+
   if (options[["summaryType"]] == "complex") {
 
     # find the most complex model
@@ -1403,18 +1411,8 @@ for sparse regression when there are more covariates than observations (Castillo
 
     # We do this for the same reason we need .bayesianLogisticRegOverwritecoefBas some weird lazy evaluation issues in R.
     # See also https://github.com/merliseclyde/BAS/issues/56, once that is fixed we can probably remove this
-    weights <- NULL
-    if (options$weights != "") {
-      weightsVar <- options$weights
-      weights <- dataset[[weightsVar]]
-    }
-
-    bayesianLogisticRegModelTemp <- bayesianLogisticRegModel
-    bayesianLogisticRegModelTemp$call$formula <- formula(bayesianLogisticRegModel$terms)
-    bayesianLogisticRegModelTemp$call$data    <- dataset
-    bayesianLogisticRegModelTemp$call$weights <- weights
-
-    predictions <- predict(bayesianLogisticRegModelTemp, se.fit = userWantsResidualSds, estimator = "MPM")
+    bayesianLogisticRegModelTemp <- .bayesianLogisticRegRefitMedianModel(bayesianLogisticRegModel, dataset, options, bayesianLogisticRegModel$weights)
+    predictions <- predict(bayesianLogisticRegModelTemp, se.fit = userWantsResidualSds, estimator = "HPM")
 
   } else {
 

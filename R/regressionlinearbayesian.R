@@ -1270,10 +1270,10 @@ for sparse regression when there are more covariates than observations (Castillo
   formula <- .basregCreateFormula(options$dependent, options$modelTerms)
   nvar <- basregModel$n.vars - 1
   medianModel <- (0:nvar)[basregModel$probne0 > 0.5]
-  bestmodel <- integer(nvar + 1)
-  bestmodel[medianModel + 1] <- 1
+  initialModel <- integer(nvar + 1)
+  initialModel[medianModel + 1] <- 1
 
-  BAS::bas.lm(
+  call <- quote(BAS::bas.lm(
     formula = formula,
     data = dataset,
     weights = weights,
@@ -1283,9 +1283,11 @@ for sparse regression when there are more covariates than observations (Castillo
     prior = basregModel$prior,
     modelprior = basregModel$modelprior,
     update = NULL,
-    bestmodel = bestmodel,
     prob.local = 0
-  )
+  ))
+  modelArg <- if ("initial_model" %in% names(formals(BAS::bas.lm))) "initial_model" else "bestmodel"
+  call[[modelArg]] <- initialModel
+  eval(call)
 }
 
 .basregComputePriorMarginalInclusionProbs <- function(basregModel) {
